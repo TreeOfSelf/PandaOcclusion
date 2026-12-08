@@ -1079,6 +1079,7 @@ public final class Occlusion {
 		if (state.level != player.level() || !state.enabled || state.bypass || state.view == null) return true;
 		if (entity.level() != state.level) return true;
 		if (entity == player || entity.getRootVehicle() == player.getRootVehicle()) return true;
+		if (entity instanceof Projectile projectile && projectile.getOwner() == player) return true;
 		// glowing shows through walls in vanilla, and the dragon is too big to pop in and out
 		if (entity.isCurrentlyGlowing() || entity instanceof EnderDragon) return true;
 		if (entity instanceof net.minecraft.world.entity.LightningBolt) return true;
@@ -1089,12 +1090,19 @@ public final class Occlusion {
 			return !PandaOcclusionConfig.config.playerLineOfSight
 				|| lineOfSight(player, state, target, PandaOcclusionConfig.config.lineOfSightInterval);
 		}
-		// projectiles are too quick to wait for a check
-		if (PandaOcclusionConfig.config.entityLineOfSight && !(entity instanceof Projectile)) {
+		if (PandaOcclusionConfig.config.entityLineOfSight && (!(entity instanceof Projectile) || PandaOcclusionConfig.config.projectileLineOfSight)) {
 			if (EntitySight.enabled()) return EntitySight.verdict(player, state, entity, server.getTickCount());
 			return lineOfSight(player, state, entity, entityInterval(player, state, entity));
 		}
 		return true;
+	}
+
+	private static boolean particleHidden(ServerPlayer player, PlayerOcclusion state, ClientboundLevelParticlesPacket p) {
+		int x = Mth.floor(p.x()), y = Mth.floor(p.y()), z = Mth.floor(p.z());
+		if (state.isBlockHidden(x, y, z)) return true;
+		if (!PandaOcclusionConfig.config.particleLineOfSight || state.view == null) return false;
+		// block-aligned box: particles at the same block share one cached answer
+		return !canSeeBox(player, new AABB(x, y, z, x + 1, y + 1, z + 1));
 	}
 
 	public static boolean canSeeBox(ServerPlayer player, AABB box) {
@@ -1229,8 +1237,7 @@ public final class Occlusion {
 			case ClientboundBlockEventPacket p -> hidden(state, p.getPos()) ? null : p;
 			case ClientboundBlockDestructionPacket p -> hidden(state, p.getPos()) ? null : p;
 			case ClientboundLevelEventPacket p -> !p.isGlobalEvent() && hidden(state, p.getPos()) ? HiddenSounds.levelEvent(player, p) : p;
-			case ClientboundLevelParticlesPacket p -> PandaOcclusionConfig.config.hideParticles
-				&& state.isBlockHidden(Mth.floor(p.x()), Mth.floor(p.y()), Mth.floor(p.z())) ? null : p;
+			case ClientboundLevelParticlesPacket p -> PandaOcclusionConfig.config.hideParticles && particleHidden(player, state, p) ? null : p;
 			case ClientboundSoundPacket p -> PandaOcclusionConfig.config.hideSounds
 				&& state.isBlockHidden(Mth.floor(p.getX()), Mth.floor(p.getY()), Mth.floor(p.getZ())) ? null : p;
 			case ClientboundSoundEntityPacket p -> {

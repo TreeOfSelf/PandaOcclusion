@@ -38,6 +38,8 @@ public class PandaOcclusionConfig {
 		public int lineOfSightLeadTicks = 4;
 		public double lineOfSightReach = 1.5;
 		public boolean entityLineOfSight = true;
+		// projectiles (stasis pearls, stuck arrows, arrows in flight) get the same check as mobs; the box is stretched along their motion
+		public boolean projectileLineOfSight = true;
 		public int entityLineOfSightInterval = 4;
 		public double entityLineOfSightRange = 128;
 		// mob line of sight runs on worker threads; the server thread only applies verdicts that changed (false = old inline raycasts)
@@ -50,6 +52,8 @@ public class PandaOcclusionConfig {
 		// server thread time per tick for mobs nobody has checked yet (they appear without waiting for a batch)
 		public double entitySightSyncBudgetMs = 1.0;
 		public boolean hideParticles = true;
+		// particles in a visible section also need line of sight to their block
+		public boolean particleLineOfSight = true;
 		public boolean hideSounds = false;
 		public boolean hiddenSounds = true;
 		public boolean hiddenBlockSounds = true;

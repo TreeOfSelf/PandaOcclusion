@@ -100,9 +100,9 @@ public final class EntitySight {
 		return config.asyncEntitySight && config.hideEntities && config.entityLineOfSight;
 	}
 
-	/** Mob (not player, not projectile) that goes through the async path. */
+	/** Mob or projectile (not player) that goes through the async path. */
 	static boolean handles(Entity entity) {
-		return !(entity instanceof Player) && !(entity instanceof Projectile);
+		return !(entity instanceof Player) && (!(entity instanceof Projectile) || PandaOcclusionConfig.config.projectileLineOfSight);
 	}
 
 	private static void countTick(long now, long nanos) {
@@ -165,6 +165,7 @@ public final class EntitySight {
 		List<Entity> candidates = new ArrayList<>();
 		for (Entity entity : level.getEntities((Entity) null, viewer.getBoundingBox().inflate(range), EntitySight::handles)) {
 			if (entity.getRootVehicle() == viewer.getRootVehicle()) continue;
+			if (entity instanceof Projectile projectile && projectile.getOwner() == viewer) continue;
 			if (!state.isBoxVisible(entity.getBoundingBox())) continue;
 			candidates.add(entity);
 		}
