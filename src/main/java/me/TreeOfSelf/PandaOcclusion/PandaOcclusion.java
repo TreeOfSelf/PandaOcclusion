@@ -1,5 +1,6 @@
 package me.TreeOfSelf.PandaOcclusion;
 
+import net.minecraft.commands.CommandPermissionLevels;
 import com.mojang.brigadier.context.CommandContext;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerChunkEvents;
@@ -30,7 +31,7 @@ public class PandaOcclusion implements ModInitializer {
 		ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> Occlusion.HIDDEN_PLAYERS.remove(handler.getPlayer().getUUID()));
 		CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) -> dispatcher.register(
 			Commands.literal("occlusion")
-				.requires(source -> source.permissions().hasPermission(new Permission.HasCommandLevel(PermissionLevel.ADMINS)))
+				.requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_ADMINS))
 				.then(Commands.literal("stats").executes(PandaOcclusion::stats))
 				.then(Commands.literal("resetstats").executes(context -> {
 					Occlusion.STATS.reset();
@@ -51,11 +52,11 @@ public class PandaOcclusion implements ModInitializer {
 						context.getSource().sendSuccess(() -> Component.literal(text), false);
 						return 1;
 					}))))
-				.then(Commands.literal("raytest").then(Commands.argument("rays", com.mojang.brigadier.arguments.IntegerArgumentType.integer(1, 1000000))
+				.then(Commands.literal("raytest").then(Commands.argument("rays", net.minecraft.commands.arguments.IntegerArgument.integer(1, 1000000))
 					.executes(context -> {
 						ServerPlayer player = context.getSource().getPlayerOrException();
 						String text = LineOfSight.selfTest((net.minecraft.server.level.ServerLevel) player.level(), player.getEyePosition(),
-							com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(context, "rays"));
+							net.minecraft.commands.arguments.IntegerArgument.getInteger(context, "rays"));
 						context.getSource().sendSuccess(() -> Component.literal(text), false);
 						return 1;
 					})))
@@ -67,11 +68,11 @@ public class PandaOcclusion implements ModInitializer {
 						context.getSource().sendSuccess(() -> Component.literal(text), false);
 						return 1;
 					})))
-				.then(Commands.literal("analyze").then(Commands.argument("radius", com.mojang.brigadier.arguments.IntegerArgumentType.integer(0, 16))
+				.then(Commands.literal("analyze").then(Commands.argument("radius", net.minecraft.commands.arguments.IntegerArgument.integer(0, 16))
 					.executes(context -> {
 						net.minecraft.server.level.ServerPlayer player = context.getSource().getPlayerOrException();
 						String text = PacketAnalysis.analyze((net.minecraft.server.level.ServerLevel) player.level(), player.chunkPosition().x(), player.chunkPosition().z(),
-							com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(context, "radius"));
+							net.minecraft.commands.arguments.IntegerArgument.getInteger(context, "radius"));
 						context.getSource().sendSuccess(() -> Component.literal(text), false);
 						return 1;
 					})))
@@ -82,10 +83,10 @@ public class PandaOcclusion implements ModInitializer {
 					return 1;
 				}))
 				.then(Commands.literal("why").then(Commands.argument("player", net.minecraft.commands.arguments.EntityArgument.player())
-					.then(Commands.argument("id", com.mojang.brigadier.arguments.IntegerArgumentType.integer())
+					.then(Commands.argument("id", net.minecraft.commands.arguments.IntegerArgument.integer())
 					.executes(context -> {
 						net.minecraft.server.level.ServerPlayer viewer = net.minecraft.commands.arguments.EntityArgument.getPlayer(context, "player");
-						net.minecraft.world.entity.Entity target = viewer.level().getEntity(com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(context, "id"));
+						net.minecraft.world.entity.Entity target = viewer.level().getEntity(net.minecraft.commands.arguments.IntegerArgument.getInteger(context, "id"));
 						String text = target == null ? "no such entity" : Occlusion.why(viewer, target);
 						context.getSource().sendSuccess(() -> Component.literal(text), false);
 						return 1;

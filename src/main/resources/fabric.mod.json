@@ -27,7 +27,7 @@
 	"accessWidener": "panda-occlusion.accesswidener",
 	"depends": {
 		"fabricloader": ">=0.18.6",
-		"minecraft": ">=26.3",
+		"minecraft": ">=26.4",
 		"java": ">=25",
 		"fabric-api": "*"
 	}

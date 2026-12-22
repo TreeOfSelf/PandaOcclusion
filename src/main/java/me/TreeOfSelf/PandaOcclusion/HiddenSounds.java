@@ -49,7 +49,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.BrushableBlock;
 import net.minecraft.world.level.block.SculkShriekerBlock;
-import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.sounds.BlockSoundSet;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.PotentSulfurBlockEntity;
 import net.minecraft.world.level.block.entity.TrialSpawnerBlockEntity;
@@ -331,7 +331,7 @@ public final class HiddenSounds {
 		FluidState fluid = block.getFluidState();
 		if (!fluid.isEmpty()) {
 			if (!fluid.is(net.minecraft.tags.FluidTags.WATER)) return true;
-			if (!fluid.isSource() && !fluid.getOptionalValue(net.minecraft.world.level.material.FlowingFluid.FALLING).orElse(false)) return true;
+			if (!fluid.isSource() && !fluid.isFalling()) return true;
 		}
 		return ANIMATES.get(block.getBlock().getClass());
 	}
@@ -585,8 +585,8 @@ public final class HiddenSounds {
 			case 2001 -> {
 				BlockState state = Block.stateById(data);
 				if (!state.isAir()) {
-					SoundType soundType = state.getSoundType();
-					sendAtBlock(player, pos, soundType.getBreakSound(), SoundSource.BLOCKS, (soundType.getVolume() + 1.0F) / 2.0F, soundType.getPitch() * 0.8F, false);
+					BlockSoundSet sounds = state.getSounds(player.level());
+					sounds.breakSound().ifPresent(sound -> sendAtBlock(player, pos, sound.value(), SoundSource.BLOCKS, (sounds.volume() + 1.0F) / 2.0F, sounds.pitch() * 0.8F, false));
 				}
 			}
 			case 2006 -> {
@@ -624,7 +624,7 @@ public final class HiddenSounds {
 				}
 			}
 			case 3016 -> sendAtBlock(player, pos, SoundEvents.VAULT_DEACTIVATE, SoundSource.BLOCKS, 1.0F, (RANDOM.nextFloat() - RANDOM.nextFloat()) * 0.2F + 1.0F, true);
-			case 3018 -> sendAtBlock(player, pos, SoundEvents.COBWEB_PLACE, SoundSource.BLOCKS, 1.0F, (RANDOM.nextFloat() - RANDOM.nextFloat()) * 0.2F + 1.0F, true);
+			case 3018 -> sendAtBlock(player, pos, SoundEvents.COBWEB.placeSound().orElseThrow().value(), SoundSource.BLOCKS, 1.0F, (RANDOM.nextFloat() - RANDOM.nextFloat()) * 0.2F + 1.0F, true);
 			case 3020 -> sendAtBlock(player, pos, SoundEvents.TRIAL_SPAWNER_OMINOUS_ACTIVATE, SoundSource.BLOCKS, data == 0 ? 0.3F : 1.0F,
 				(RANDOM.nextFloat() - RANDOM.nextFloat()) * 0.2F + 1.0F, true);
 			case 3021 -> sendAtBlock(player, pos, SoundEvents.TRIAL_SPAWNER_SPAWN_ITEM, SoundSource.BLOCKS, 1.0F, (RANDOM.nextFloat() - RANDOM.nextFloat()) * 0.2F + 1.0F, true);
@@ -738,7 +738,7 @@ public final class HiddenSounds {
 			}
 			case Warden warden -> {
 				float anger = (float) warden.getClientAngerLevel() / AngerLevel.ANGRY.getMinimumAnger();
-				int delay = 40 - Mth.floor(Mth.clamp(anger, 0.0F, 1.0F) * 30.0F);
+				int delay = 40 - Mth.floor(Math.clamp(anger, 0.0F, 1.0F) * 30.0F);
 				if (warden.tickCount % delay == 0 && !warden.isSilent()) {
 					for (ServerPlayer player : hiddenListeners(warden, SoundEvents.WARDEN_HEARTBEAT, 5.0F)) {
 						send(player, SoundEvents.WARDEN_HEARTBEAT, warden.getSoundSource(), warden.getX(), warden.getY(), warden.getZ(), 5.0F, warden.getVoicePitch());
@@ -827,8 +827,8 @@ public final class HiddenSounds {
 		boolean offRail = !minecart.isOnRails() && minecart.getBehavior() instanceof NewMinecartBehavior;
 		float volume;
 		if (speed >= 0.01F && level.tickRateManager().runsNormally() && !offRail) {
-			sounds.minecartPitch = Mth.clamp(sounds.minecartPitch + 0.0025F, 0.0F, 1.0F);
-			volume = Mth.lerp(Mth.clamp(speed, 0.0F, 0.5F), 0.0F, 0.7F);
+			sounds.minecartPitch = Math.clamp(sounds.minecartPitch + 0.0025F, 0.0F, 1.0F);
+			volume = Mth.lerp(Math.clamp(speed, 0.0F, 0.5F), 0.0F, 0.7F);
 		} else {
 			sounds.minecartPitch = 0.0F;
 			volume = 0.0F;
@@ -841,8 +841,8 @@ public final class HiddenSounds {
 		float minPitch = bee.isBaby() ? 1.1F : 0.7F, maxPitch = bee.isBaby() ? 1.5F : 1.1F;
 		float volume = 0.0F, pitch = 0.0F;
 		if (speed >= 0.01F && !bee.isSilent()) {
-			pitch = Mth.lerp(Mth.clamp(speed, minPitch, maxPitch), minPitch, maxPitch);
-			volume = Mth.lerp(Mth.clamp(speed, 0.0F, 0.5F), 0.0F, 1.2F);
+			pitch = Mth.lerp(Math.clamp(speed, minPitch, maxPitch), minPitch, maxPitch);
+			volume = Mth.lerp(Math.clamp(speed, 0.0F, 0.5F), 0.0F, 1.2F);
 		}
 		boolean angry = bee.isAngry();
 		loop(bee, sounds, angry ? SoundEvents.BEE_LOOP_AGGRESSIVE : SoundEvents.BEE_LOOP, angry ? BEE_AGGRESSIVE_LOOP : BEE_LOOP, SoundSource.NEUTRAL,
@@ -855,7 +855,7 @@ public final class HiddenSounds {
 		for (ServerPlayer player : hiddenListeners(entity, range)) {
 			if (sounds.loopEnds.get(player.getId()) > now) continue;
 			long seed = RANDOM.nextLong();
-			double seconds = lengths[RandomSource.create(seed).nextInt(lengths.length)] / Mth.clamp(pitch, 0.5F, 2.0F);
+			double seconds = lengths[RandomSource.create(seed).nextInt(lengths.length)] / Math.clamp(pitch, 0.5F, 2.0F);
 			sounds.loopEnds.put(player.getId(), now + Math.max(1, Math.round(seconds * 20.0)));
 			Vec3 at = entity.position();
 			if (noFalloff) {

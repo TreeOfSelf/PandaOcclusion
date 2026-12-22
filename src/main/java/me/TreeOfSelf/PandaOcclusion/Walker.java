@@ -803,7 +803,7 @@ final class Walker {
 			Vec3 target = targets[t];
 			boolean camera = t >= sightPoints.length;
 			int tx = Mth.floor(target.x), ty = Mth.floor(target.y), tz = Mth.floor(target.z);
-			double nearX = Mth.clamp(target.x, minX, minX + 16), nearY = Mth.clamp(target.y, minY, minY + 16), nearZ = Mth.clamp(target.z, minZ, minZ + 16);
+			double nearX = Math.clamp(target.x, minX, minX + 16), nearY = Math.clamp(target.y, minY, minY + 16), nearZ = Math.clamp(target.z, minZ, minZ + 16);
 			double distanceSqr = target.distanceToSqr(nearX, nearY, nearZ);
 			boolean coarse = distanceSqr > fine * fine;
 			boolean medium = !coarse && distanceSqr > fine * fine / 4;
@@ -909,7 +909,7 @@ final class Walker {
 
 	private boolean computeInSightRays(int c, int column, int y, int minX, int minY, int minZ) {
 		long[] faces = SectionVis.openFaces(columns[column].getSection(y));
-		double nearX = Mth.clamp(eye.x, minX, minX + 16), nearY = Mth.clamp(eye.y, minY, minY + 16), nearZ = Mth.clamp(eye.z, minZ, minZ + 16);
+		double nearX = Math.clamp(eye.x, minX, minX + 16), nearY = Math.clamp(eye.y, minY, minY + 16), nearZ = Math.clamp(eye.z, minZ, minZ + 16);
 		double fine = PandaOcclusionConfig.config.fineSightDistance;
 		double distanceSqr = eye.distanceToSqr(nearX, nearY, nearZ);
 		boolean coarse = distanceSqr > fine * fine;
