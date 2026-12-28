@@ -11,6 +11,7 @@ import net.minecraft.core.SectionPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
@@ -82,13 +83,20 @@ public final class ChunkPacketContext {
 			LevelChunkSection[] sent = context.sections();
 			for (int i = 0; i < real.length; i++) {
 				if ((hidden >> i & 1L) == 0 && (fills == null || fills[i] == null)) continue;
-				Occlusion.STATS.bytesSaved += real[i].getSerializedSize() - sent[i].getSerializedSize();
+				Occlusion.STATS.bytesSaved += sizeOf(real[i]) - sizeOf(sent[i]);
 				if (fills != null && fills[i] != null) {
 					Occlusion.STATS.pocketSectionsSent++;
 					for (long word : fills[i]) Occlusion.STATS.pocketBlocksSent += Long.bitCount(word);
 				}
 			}
 		}
+	}
+
+	// LevelChunkSection.getSerializedSize without the call on the block states: Polymer patches that one and logs an error
+	// when it runs outside of sending a packet
+	static int sizeOf(LevelChunkSection section) {
+		PalettedContainer.Data<BlockState> data = section.getStates().data;
+		return 4 + 1 + data.palette().getSerializedSize(Block.BLOCK_STATE_REGISTRY) + data.storage().getRaw().length * 8 + section.getBiomes().getSerializedSize();
 	}
 
 	public static void end() {

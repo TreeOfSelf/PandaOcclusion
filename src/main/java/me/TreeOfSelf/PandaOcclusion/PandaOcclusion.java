@@ -71,8 +71,10 @@ public class PandaOcclusion implements ModInitializer {
 				.then(Commands.literal("analyze").then(Commands.argument("radius", net.minecraft.commands.arguments.IntegerArgument.integer(0, 16))
 					.executes(context -> {
 						net.minecraft.server.level.ServerPlayer player = context.getSource().getPlayerOrException();
-						String text = PacketAnalysis.analyze((net.minecraft.server.level.ServerLevel) player.level(), player.chunkPosition().x(), player.chunkPosition().z(),
-							net.minecraft.commands.arguments.IntegerArgument.getInteger(context, "radius"));
+						int radius = net.minecraft.commands.arguments.IntegerArgument.getInteger(context, "radius");
+						// Polymer needs to know who the sections are written for
+						String text = net.fabricmc.fabric.api.networking.v1.context.PacketContext.supplyWithContext(player.connection, () ->
+							PacketAnalysis.analyze((net.minecraft.server.level.ServerLevel) player.level(), player.chunkPosition().x(), player.chunkPosition().z(), radius));
 						context.getSource().sendSuccess(() -> Component.literal(text), false);
 						return 1;
 					})))

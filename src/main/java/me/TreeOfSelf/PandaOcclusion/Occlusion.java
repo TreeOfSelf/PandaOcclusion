@@ -828,7 +828,7 @@ public final class Occlusion {
 	static void resendColumn(ServerPlayer player, LevelChunk chunk) {
 		// not marked revealed here, or the packet would leave out the light of newly shown sections
 		for (LevelChunkSection section : chunk.getSections()) {
-			STATS.revealBytes += section.getSerializedSize();
+			STATS.revealBytes += ChunkPacketContext.sizeOf(section);
 		}
 		player.connection.chunkSender.markChunkPendingToSend(chunk);
 	}
