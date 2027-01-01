@@ -186,8 +186,7 @@ public final class ChunkPacketContext {
 
 	private Holder<Biome> plainBiome() {
 		if (plainBiome == null) {
-			plainBiome = chunk.getNoiseBiome(QuartPos.fromBlock(chunk.getPos().getMiddleBlockX()), QuartPos.fromBlock(chunk.getLevel().getSeaLevel()),
-				QuartPos.fromBlock(chunk.getPos().getMiddleBlockZ()));
+			plainBiome = chunk.getBiome(chunk.getPos().getMiddleBlockX(), chunk.getLevel().getSeaLevel(), chunk.getPos().getMiddleBlockZ());
 		}
 		return plainBiome;
 	}
