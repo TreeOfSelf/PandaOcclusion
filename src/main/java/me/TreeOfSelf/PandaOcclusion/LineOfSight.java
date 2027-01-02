@@ -1,5 +1,6 @@
 package me.TreeOfSelf.PandaOcclusion;
 
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -135,6 +136,25 @@ public final class LineOfSight {
 			}
 		}
 		return true;
+	}
+
+	// Whether a line from the player's eye, standing or crouched, gets to this block in the real world
+	static boolean reaches(ServerPlayer player, BlockPos pos) {
+		Vec3 eye = player.getEyePosition();
+		double crouched = player.getEyeHeight(net.minecraft.world.entity.Pose.CROUCHING) - player.getEyeHeight();
+		double standing = player.getEyeHeight(net.minecraft.world.entity.Pose.STANDING) - player.getEyeHeight();
+		Vec3 moved = player.getKnownMovement();
+		for (Vec3 from : new Vec3[] {eye, eye.add(moved), eye.add(0, crouched, 0), eye.add(0, standing, 0)}) {
+			if (!loaded(player.level(), from, Vec3.atCenterOf(pos))) continue;
+			for (int i = 0; i < 9; i++) {
+				Vec3 to = i == 8 ? Vec3.atCenterOf(pos) : new Vec3(pos.getX() + ((i & 1) == 0 ? 0.05 : 0.95),
+					pos.getY() + ((i & 2) == 0 ? 0.05 : 0.95), pos.getZ() + ((i & 4) == 0 ? 0.05 : 0.95));
+				BlockHitResult hit = player.level().clip(new ClipContext(from, to,
+					ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
+				if (hit.getType() == HitResult.Type.MISS || hit.getBlockPos().equals(pos)) return true;
+			}
+		}
+		return false;
 	}
 
 	static boolean clear(ServerLevel level, Vec3 origin, double tx, double ty, double tz) {

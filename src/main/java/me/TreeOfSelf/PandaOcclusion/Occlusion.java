@@ -734,6 +734,8 @@ public final class Occlusion {
 		PlayerOcclusion state = ((OcclusionHolder) player).panda$getOcclusion();
 		if (state.level != player.level() || !state.enabled || state.bypass) return;
 		if (!player.isWithinBlockInteractionRange(pos, 1.0)) return;
+		// Digging through a wall (freecam, packet mining) must not show what's in or behind it
+		if (!LineOfSight.reaches(player, pos)) return;
 		if (PandaOcclusionConfig.config.revealBehindDig && state.level.getBlockState(pos).isSolidRender()) {
 			state.digPoint = Vec3.atCenterOf(pos);
 			STATS.digWalks++;
